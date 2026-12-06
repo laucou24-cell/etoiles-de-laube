@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Les Étoiles de l'Aube — Lecteur BD</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      background: radial-gradient(circle at 50% 30%, #1d2742 0%, #0d1220 70%, #070a12 100%);
+      font-family: system-ui, -apple-system, sans-serif;
+      color: #f8fafc;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #fde68a;
+      text-align: center;
+    }
+
+    .viewer {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      max-width: 100%;
+    }
+
+    .page-frame {
+      width: min(86vw, 560px);
+      aspect-ratio: 3 / 4;
+      background: #fffbeb;
+      border-radius: 12px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 3px solid rgba(251, 191, 36, 0.35);
+    }
+
+    .page-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      background: #ffffff;
+    }
+
+    .fallback-msg {
+      display: none;
+      padding: 24px;
+      text-align: center;
+      color: #1e293b;
+      line-height: 1.5;
+      font-size: 0.95rem;
+    }
+
+    .fallback-msg.visible {
+      display: block;
+    }
+
+    button.nav-btn {
+      background: rgba(251, 191, 36, 0.16);
+      color: #fde68a;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      border-radius: 999px;
+      width: 48px;
+      height: 48px;
+      font-size: 1.4rem;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    button.nav-btn:hover:not(:disabled) {
+      background: rgba(251, 191, 36, 0.3);
+      transform: scale(1.06);
+    }
+
+    button.nav-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 0.95rem;
+      color: #e2e8f0;
+    }
+
+    .dots {
+      display: flex;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .dot.active {
+      background: #fbbf24;
+      transform: scale(1.25);
+    }
+  </style>
+</head>
+<body>
+  <h1>Les Étoiles de l'Aube</h1>
+
+  <div class="viewer">
+    <button class="nav-btn" id="prevBtn" aria-label="Page précédente">&#8249;</button>
+
+    <div class="page-frame">
+      <img id="comicPage" src="page1.jpg" alt="Planche de bande dessinée" />
+      <div class="fallback-msg" id="fallbackMsg">
+        <strong>Image introuvable</strong><br />
+        Vérifie que le fichier <code id="expectedFile">page1.jpg</code> est bien dans le même dossier que ce fichier <code>index.html</code>.
+      </div>
+    </div>
+
+    <button class="nav-btn" id="nextBtn" aria-label="Page suivante">&#8250;</button>
+  </div>
+
+  <div class="controls">
+    <span id="pageCounter">Page 1 / 5</span>
+    <div class="dots" id="dotsContainer"></div>
+  </div>
+
+  <script>
+    const pages = [
+      { file: "page1.jpg", title: "Page 1 — La rencontre et le portail" },
+      { file: "page2.jpg", title: "Page 2 — L'éveil des esprits" },
+      { file: "page3.jpg", title: "Page 3 — Le serment des trois sœurs" },
+      { file: "page4.jpg", title: "Page 4 — Les trois lumières" },
+      { file: "page5.jpg", title: "Page 5 — Personnages, pouvoirs et esprits" }
+    ];
+
+    let currentIndex = 0;
+
+    const imgEl = document.getElementById("comicPage");
+    const fallbackEl = document.getElementById("fallbackMsg");
+    const expectedFileEl = document.getElementById("expectedFile");
+    const counterEl = document.getElementById("pageCounter");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const dotsContainer = document.getElementById("dotsContainer");
+
+    function renderDots() {
+      dotsContainer.innerHTML = "";
+      pages.forEach((_, idx) => {
+        const dot = document.createElement("button");
+        dot.className = "dot" + (idx === currentIndex ? " active" : "");
+        dot.setAttribute("aria-label", `Aller à la page ${idx + 1}`);
+        dot.addEventListener("click", () => goToPage(idx));
+        dotsContainer.appendChild(dot);
+      });
+    }
+
+    function goToPage(index) {
+      if (index < 0 || index >= pages.length) return;
+      currentIndex = index;
+      const currentPage = pages[currentIndex];
+
+      fallbackEl.classList.remove("visible");
+      imgEl.style.display = "block";
+      imgEl.src = currentPage.file;
+      imgEl.alt = currentPage.title;
+      expectedFileEl.textContent = currentPage.file;
+
+      counterEl.textContent = `Page ${currentIndex + 1} / ${pages.length}`;
+      prevBtn.disabled = currentIndex === 0;
+      nextBtn.disabled = currentIndex === pages.length - 1;
+      renderDots();
+    }
+
+    imgEl.addEventListener("error", () => {
+      imgEl.style.display = "none";
+      fallbackEl.classList.add("visible");
+    });
+
+    prevBtn.addEventListener("click", () => goToPage(currentIndex - 1));
+    nextBtn.addEventListener("click", () => goToPage(currentIndex + 1));
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") goToPage(currentIndex - 1);
+      if (e.key === "ArrowRight") goToPage(currentIndex + 1);
+    });
+
+    goToPage(0);
+  </script>
+</body>
+</html>
